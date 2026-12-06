@@ -1,135 +1,35 @@
 import json,math,os,statistics,sys
-md=statistics.median;lg=math.log
-GW=14.0
-FW=0.5
-SW=0.5
-MW=0.5
-PT=0.3
-LH=0.5
-LP=-1.0
-SK=7.0
-LC=0.05
-SJ=3.5
-SB=50.0
-VS=0.4
-VT=0.45
-VH=0.225
-VD=1.075
-VM=0.89
-VE=10
-DT=0.99
-ST=1.0
-def N(g,k):
- v=g.get(k)
- return v if isinstance(v,(int,float))else 0
-def T(d):
- p=[(i,lg(x+1.0))for i,x in enumerate(d)if x>0]
- if len(p)<3:return 0.0
- e=[]
- for a in range(len(p)):
-  xa,ya=p[a]
-  for b in range(a+1,len(p)):xb,yb=p[b];e.append((yb-ya)/(xb-xa))
- return md(e)
-def D(gs):
- fa=0;la=0
- for g in gs:
+N=lambda v:[0,v][isinstance(v,(int,float))]
+def rank(t):
+ j=t.get("games")or[];c=[];fa=la=fe=le=0;r=[]
+ for g in j:
   d=g.get("daily_visits")or[]
-  if N(g,"visits")>=25000 and len(d)>=7:
-   fa+=sum(d[:7])
-   la+=sum(d[-7:])
- if fa<=0:return 1.0
- return la/fa
-def G(g):
- d=g.get("daily_visits")or[]
- n=len(d)
- if n==0:return None
- lv=md(d[-3:])if n>=3 else sum(d)/n
- if lv<=0:return None
- mx=max(d)
- if mx<=0:return None
- if d[-1]/mx<LH:return None
- pv=[x for x in d[-4:-1]if x>0]
- if pv:
-  mp=md(pv)
-  if mp>=SB and d[-1]/mp>SJ:return None
- nz=sum(x>0 for x in d)
- sl=T(d)
- sl=max(-0.1,min(0.35,sl))*min(1.0,nz/SK)
- if nz<7:sl=min(sl,LC)
- ml=max(1,n-6)
- up=sum(d[j]>=d[j-1]for j in range(ml,n))
- mo=up/max(1,n-ml)
- vi=N(g,"visits")
- fv=N(g,"favorites")/max(1,vi)
- se=g.get("avg_session_min")
- if se is None:se=13.0
- nd=(100000-vi)/30.0
- s=(lg(lv/max(1.0,nd))+GW*sl
-  +FW*lg(max(0.01,min(0.2,fv))/0.05)
-  +SW*lg(max(1.0,se)/13.0)
-  +MW*(mo-0.5))
- if d[-1]/mx<0.7:s+=LP
- return s
-def W(gs,sc):
- es=[g for g in gs if N(g,"visits")>=25000]
- fa=0;la=0
- for g in gs:
-  d=g.get("daily_visits")or[]
-  if len(d)>=7:
-   fa+=sum(d[:7])
-   la+=sum(d[-7:])
- rs=[]
- for g in es:
-  d=g.get("daily_visits")or[]
-  if len(d)>=7:
-   f=sum(d[:7])
-   if f>500:rs.append(sum(d[-7:])/f)
- if len(rs)<VE:return None
- ss=sorted((s for s,_ in sc),reverse=True)
- se=ss[1]if len(ss)>1 else-99.0
- t3=(sum(ss[:3])/min(3,len(ss)))if ss else-99.0
- ns=sum(s>PT for s in ss)
- be=(se<VS)+(t3<VT)+(ns<=1)
- da=la/max(1,fa)
- mdv=md(rs)
- su=sum(r>1.0 for r in rs)/len(rs)
- dr=(su<VH)+(da<VD)+(mdv<VM)
- return be+dr>=3 and be>=1 and dr>=1
-def F(gs,sc):
- if D(gs)<DT:
-  se=sc[1][0]if len(sc)>1 else-99.0
-  return se<ST
- return False
-def rank(sn):
- gs=sn.get("games")or[]
- sc=[]
- for g in gs:
-  if N(g,"visits")>=25000:continue
-  s=G(g)
-  if s is None:continue
-  sc.append((s,g["id"]))
- sc.sort(key=lambda t:(-t[0],t[1]))
- vo=W(gs,sc)
- if vo is None and F(gs,sc):return[]
- if vo:return[]
- return[i for s,i in sc if s>PT][:10]
+  if not N(g.get("visits"))>=25000:
+   n=len(d)
+   if not((l:=statistics.median(d[-3:])if n>2 else sum(d)/n if n else 0)<=0 or(q:=d[-1]/max(d))<.5 or(m:=statistics.median([x for x in d[-4:-1]if x>0]or[0]))>=50 and d[-1]/m>3.5):
+    p=[(i,math.log(x+1))for i,x in enumerate(d)if x>0];w=len(p)
+    h=max(-.1,min(.35,statistics.median((v-y)/(u-x)for a,(x,y)in enumerate(p)for u,v in p[a+1:])))*min(1,w/7)if w>2 else 0
+    if w<7:h=min(h,.05)
+    v=N(g.get("visits"));e=g.get("avg_session_min")
+    if e is None:e=13
+    c+=[(-(math.log(l/max(1,(1e5-v)/30))+14*h+.5*math.log(max(.01,min(.2,N(g.get("favorites"))/max(1,v)))/.05)+.5*math.log(max(1,e)/13)+.5*(sum(x>=y for y,x in zip(d[-7:],d[-7:][1:]))/max(1,min(6,n-1))-.5)-(q<.7)),g["id"])]
+ for g in j:
+  if len(d:=g.get("daily_visits")or[])>6:
+   f=sum(d[:7]);z=sum(d[-7:]);fa+=f;la+=z
+   if N(g.get("visits"))>=25000:fe+=f;le+=z;r+=[z/f]if f>500 else[]
+ c.sort()
+ if(R:=len(r))<10:
+  if fe>0 and le/fe<.99 and(-c[1][0]if c[1:]else 0)<1:return[]
+ else:
+  s=sorted(s for s,_ in c);be=sum(((-s[1]if s[1:]else 0)<.4,(-sum(s[:3])/(len(s[:3])or 1))<.45,sum(-s>.3 for s in s)<=1));dr=sum((sum(r>1 for r in r)/R<.225,la/max(1,fa)<1.075,statistics.median(r)<.89))
+  if be*dr>1:return[]
+ return[i for s,i in c if -s>.3][:10]
 def P(a,b):
- with open(a,"r",encoding="utf-8")as fh:sn=json.load(fh)
- r=rank(sn)
- od=os.path.dirname(b)
- if od:os.makedirs(od,exist_ok=True)
- with open(b,"w",encoding="utf-8")as fh:fh.write(json.dumps({"ranked":r},separators=(",",":"))+"\n")
- return 0
-def C():
- di=os.environ.get("INPUT_DIR","/input")
- do=os.environ.get("OUTPUT_DIR","/output")
- try:
-  ns=sorted(n for n in os.listdir(di)if n.endswith(".in"))
- except OSError:return 0
- if not ns:return 0
- return P(os.path.join(di,ns[0]),os.path.join(do,ns[0][:-3]+".out"))
-def M(av):
- if len(av)>=3:return P(av[1],av[2])
- return C()
+ r=rank(json.load(open(a,encoding="utf8")));os.makedirs(os.path.dirname(b)or".",exist_ok=1);open(b,"w",encoding="utf8").write(json.dumps({"ranked":r},separators=",:")+"\n")
 if __name__=="__main__":
- sys.exit(M(sys.argv))
+ if len(v:=sys.argv)>2:P(*v[1:3])
+ else:
+  a,b=os.getenv("INPUT_DIR","/input"),os.getenv("OUTPUT_DIR","/output")
+  try:n=sorted(n for n in os.listdir(a)if n[-3:]==".in")
+  except OSError:n=[]
+  if n:P(os.path.join(a,n[0]),os.path.join(b,n[0][:-2]+"out"))
